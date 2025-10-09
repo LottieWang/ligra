@@ -57,19 +57,13 @@ def experiment():
 			print(f"----test on {test}----")	
 			for g in graphs:
 				test_Ecc(test, k, g, CURRENT_DIR, LOG_DIR, ECC_DIR)
-<<<<<<< HEAD
 	print(f"-------test on Exact-------")
 	for g in graphs:
 		test_Ecc("kBFS-Exact", 64, g, CURRENT_DIR, LOG_DIR, ECC_DIR)
-=======
-	# print(f"-------test on Exact-------")
-	# for g in graphs:
-	# 	test_Ecc("kBFS-Exact", 64, g, CURRENT_DIR, LOG_DIR, ECC_DIR)
->>>>>>> 35be73b270842a35310c8fb49c546e685df9bcd7
 
 # def RV_experiment():
 if __name__ == '__main__':
-  subprocess.call("export LD_LIBRARY_PATH=/opt/opencilk-3/lib/clang/19/lib/x86_64-unknown-linux-gnu", shell=True)
+  # subprocess.call("export LD_LIBRARY_PATH=/opt/opencilk-3/lib/clang/19/lib/x86_64-unknown-linux-gnu", shell=True)
 	experiment()
 	CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 #   OUT_DIR=f"{CURRENT_DIR}/../result"
