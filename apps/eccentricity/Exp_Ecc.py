@@ -5,7 +5,7 @@
 import os
 import subprocess
 
-GRAPH_DIR = f"/data/graphs/bin"
+GRAPH_DIR = f"/ssd0/graphs/bin"
 # TR_DIR = f"/data/lwang323/Approx/ground_truth"
 
 graphs = [
@@ -43,7 +43,8 @@ def test_Ecc(test, k, g, CURRENT_DIR, LOG_DIR, ECC_DIR):
 def experiment():
 	CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 	LOG_DIR= f"{CURRENT_DIR}/log"
-	ECC_DIR = "/data/lwang323/MS_BFS/Ecc/Ligra"
+	# ECC_DIR = "/data/lwang323/MS_BFS/Ecc/Ligra"
+	ECC_DIR = "/ssd0/lwang323/MS_BFS/Ecc/Ligra"
 	#   LOG_DIR=f"/data/lwang323/MS_BFS/Ecc"
 	os.makedirs(LOG_DIR, exist_ok=True)
 	os.makedirs(ECC_DIR, exist_ok=True)
@@ -62,6 +63,7 @@ def experiment():
 		test_Ecc("kBFS-Exact", 64, g, CURRENT_DIR, LOG_DIR, ECC_DIR)
 
 # def RV_experiment():
+
 if __name__ == '__main__':
   # subprocess.call("export LD_LIBRARY_PATH=/opt/opencilk-3/lib/clang/19/lib/x86_64-unknown-linux-gnu", shell=True)
 	experiment()
