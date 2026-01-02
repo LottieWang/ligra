@@ -83,7 +83,7 @@ template <class vertex>
 void Compute(graph<vertex>& GA, commandLine P) {
   t10.start();
   char* oFile = P.getOptionValue("-out"); //file to write eccentricites
-  srand (time(NULL));
+  srand (1);
   uintT seed = rand();
   cout << "seed = " << seed << endl;
   t0.start();
@@ -98,7 +98,7 @@ void Compute(graph<vertex>& GA, commandLine P) {
   {parallel_for(long i=0;i<n;i++) {
     if(GA.V[i].getOutDegree() == 0) Labels[i] = -i-1; //singletons
     else Labels[i] = INT_E_MAX;
-    }}
+  }}
   //get max degree vertex
   uintE maxV = sequence::reduce<uintE>((intE)0,(intE)n,maxF<intE>(),getDegree<vertex>(GA.V));
   //visit large component with BFS
@@ -151,7 +151,8 @@ void Compute(graph<vertex>& GA, commandLine P) {
     if(CCsize == 1) ecc[CCpairs[o].second] = 0; //singletons have ecc of 0
     if(CCsize == 2) { //size 2 CC's have ecc of 1
       ecc[CCpairs[o].second] = ecc[CCpairs[o+1].second] = 1;
-    } else if(CCsize > 1) {
+    } 
+    else if(CCsize > 1) {
       //do main computation
       t2.start();
       uintE s = min(CCsize,(uintE)sqrt(CCsize*log2(CCsize)));
@@ -159,11 +160,11 @@ void Compute(graph<vertex>& GA, commandLine P) {
       long sampleSize = min(CCsize,max((uintE)10,(uintE)((CCsize/s)*log2(CCsize))));
       //pick random vertices
       {parallel_for(ulong i=0;i<CCsize;i++) {
-	  //pick with probability sampleSize/CCsize
-	  uintT index = hashInt(i+seed) % CCsize; 
-	if(index < sampleSize) starts[i] = CCpairs[o+i].second;
-	else starts[i] = UINT_E_MAX;
-       	}}
+        //pick with probability sampleSize/CCsize
+        uintT index = hashInt(i+seed) % CCsize; 
+        if(index < sampleSize) starts[i] = CCpairs[o+i].second;
+        else starts[i] = UINT_E_MAX;
+      }}
       //pack down
       uintE numUnique = sequence::filter(starts,starts2,CCsize,nonMaxF());
       //sample cannot be empty!
@@ -173,62 +174,59 @@ void Compute(graph<vertex>& GA, commandLine P) {
       t3.start();
       //execute BFS per sample
       {for(long i=0;i<numUnique;i++) {
-	uintE v = starts2[i];
-	Dists[i][v] = 0; //set source dist to 0
-	vertexSubset Frontier(n,v);
-	uintE round = 0;
-	while(!Frontier.isEmpty()){
-	  round++;
-	  vertexSubset output = 
-	    edgeMap(GA, Frontier, BFS_F(Dists[i],round),GA.m/20);
-	  Frontier.del();
-	  Frontier = output;
-	}
-	Frontier.del();
-	ecc[v] = round-1; //set radius for sample vertex
-	}}
+        uintE v = starts2[i];
+        Dists[i][v] = 0; //set source dist to 0
+        vertexSubset Frontier(n,v);
+        uintE round = 0;
+        while(!Frontier.isEmpty()){
+          round++;
+          vertexSubset output = edgeMap(GA, Frontier, BFS_F(Dists[i],round),GA.m/20);
+          Frontier.del();
+          Frontier = output;
+        }
+        Frontier.del();
+        ecc[v] = round-1; //set radius for sample vertex
+      }}
       t3.stop();
       t4.start();
       //store max distance from sample for each vertex so that we can
       //reuse Distance arrays
       {parallel_for(long i=0;i<CCsize;i++) {
-	uintE v = CCpairs[o+i].second;
-	//if not one of the vertices we did BFS on
-	if(ecc[v] == UINT_E_MAX) {
-	  uintE max_from_sample = 0;
-	  //compute max distance from sampled vertex
-	  for(long j=0;j<numUnique;j++) {
-	    uintE d = Dists[j][v];
-	    if(d > max_from_sample) max_from_sample = d;
-	  }
-	  maxDists[i] = max_from_sample;
-	}}}
+        uintE v = CCpairs[o+i].second;
+        //if not one of the vertices we did BFS on
+        if(ecc[v] == UINT_E_MAX) {
+          uintE max_from_sample = 0;
+          //compute max distance from sampled vertex
+          for(long j=0;j<numUnique;j++) {
+            uintE d = Dists[j][v];
+            if(d > max_from_sample) max_from_sample = d;
+          }
+          maxDists[i] = max_from_sample;
+        }}}
       t4.stop();
       t5.start();
       //find furthest vertex from sample set S
       {parallel_for(long j=0;j<CCsize;j++) {
-	uintE v = CCpairs[o+j].second;
-	uintE m = UINT_E_MAX;
-	for(long i=0;i<numUnique;i++) {
-	  uintE d = Dists[i][v];
-	  if(d < m) m = d;
-	  if(d == 0) break;
-	}
-	minDists[j] = make_pair(m,v);
-	}}
+        uintE v = CCpairs[o+j].second;
+        uintE m = UINT_E_MAX;
+        for(long i=0;i<numUnique;i++) {
+          uintE d = Dists[i][v];
+          if(d < m) m = d;
+          if(d == 0) break;
+        }
+        minDists[j] = make_pair(m,v);
+      }}
       
-      intPair furthest = 
-	sequence::reduce<intPair>(minDists,(intE)CCsize,maxFirstF());
+      intPair furthest = sequence::reduce<intPair>(minDists,(intE)CCsize,maxFirstF());
       uintE w = furthest.second;
       t5.stop();
       t3.start();
       //reset Dist array entries
       {parallel_for(long i=0;i<numUnique;i++) {
-	  parallel_for(long j=0;j<CCsize;j++) {
-	    uintE v = CCpairs[o+j].second;
-	    Dists[i][v] = UINT_E_MAX;
-	  }
-	}}
+        parallel_for(long j=0;j<CCsize;j++) {
+          uintE v = CCpairs[o+j].second;
+          Dists[i][v] = UINT_E_MAX;
+        }}}
       t3.stop();
       t6.start();
       //execute BFS from w and find \sqrt{n log n} neighborhood of w
@@ -241,26 +239,43 @@ void Compute(graph<vertex>& GA, commandLine P) {
       vertexSubset Frontier(n,w);
       uintE round = 0;
       uintE numVisited = 0;
+      printf("Starting BFS neighborhood expansion\n");
       while(!Frontier.isEmpty()){
-	round++;
-	if(!filled_Ngh) { 
-	  Frontier.toSparse();
-	  //Note: if frontier size < nghSize - visited, there is non-determinism in which vertices 
-	  //get added to Ngh_s as the ordering of vertices on the frontier is non-deterministic
-	  {parallel_for(long i=0;i<min(nghSize-numVisited,(uintE)Frontier.numNonzeros());i++) {
-	    Ngh_s[numVisited+i] = Frontier.s[i];
-	    wDist[Frontier.s[i]].second = numVisited+i;
-	  }
-	  numVisited += Frontier.numNonzeros();
-	  if(numVisited >= nghSize) filled_Ngh = 1;
-	  }}
-	vertexSubset output = 
-	  edgeMap(GA, Frontier, BFS_Pair_F(wDist,round),GA.m/20);
-	Frontier.del();
-	Frontier = output;
+        round++;
+        if(!filled_Ngh) { 
+          Frontier.toSparse();
+          //Note: if frontier size < nghSize - visited, there is non-determinism in which vertices 
+          //get added to Ngh_s as the ordering of vertices on the frontier is non-deterministic
+          {parallel_for(long i=0;i<min(nghSize-numVisited,(uintE)Frontier.numNonzeros());i++) {
+            Ngh_s[numVisited+i] = Frontier.s[i];
+            wDist[Frontier.s[i]].second = numVisited+i;
+          }
+          numVisited += Frontier.numNonzeros();
+          if(numVisited >= nghSize) filled_Ngh = 1;
+          }}
+          vertexSubset output = edgeMap(GA, Frontier, BFS_Pair_F(wDist,round),GA.m/20);
+          Frontier.del();
+          Frontier = output;
       }
       Frontier.del();
       ecc[w] = round-1; //set radius for w
+
+      printf("nghSize: (%d)\n", nghSize);
+      vector<uintE> nghs_sort = vector<uintE>(nghSize);
+      {for(size_t i=0; i<nghSize; i++){
+        nghs_sort[i] = Ngh_s[i];
+      }}
+      std::sort(nghs_sort.begin(), nghs_sort.end(), [&](uintE a, uintE b) { 
+        return (wDist[a].first == wDist[b].first)? a<b: wDist[a].first < wDist[b].first;
+      });
+
+      for(size_t i=0; i<nghSize; i++){
+        uintE v = nghs_sort[i];
+        printf("%d, %d ,%d \n",v, wDist[v].first, wDist[v].second);
+      }
+      printf("Finished BFS neighborhood expansion\n");
+
+
       t6.stop();
       t7.start();
       //execute BFS from each vertex in neighborhood of w
@@ -268,58 +283,56 @@ void Compute(graph<vertex>& GA, commandLine P) {
       uintE* Dist2 = Dist;
     
       {for(long i=0;i<nghSize;i++) {
-	uintE v = Ngh_s[i];
-	Dists2[i][v] = 0; //set source dist to 0
-	vertexSubset Frontier(n,v);
-	uintE round = 0;
-	while(!Frontier.isEmpty()){
-	  round++;
-	  vertexSubset output = 
-	    edgeMap(GA, Frontier, BFS_F(Dists2[i],round),GA.m/20);
-	  Frontier.del();
-	  Frontier = output;
-	}
-	Frontier.del();
-	ecc[v] = round-1; //set radius of vertex in Ngh_s
-	}}
+        uintE v = Ngh_s[i];
+        Dists2[i][v] = 0; //set source dist to 0
+        vertexSubset Frontier(n,v);
+        uintE round = 0;
+        while(!Frontier.isEmpty()){
+          round++;
+          vertexSubset output = edgeMap(GA, Frontier, BFS_F(Dists2[i],round),GA.m/20);
+          Frontier.del();
+          Frontier = output;
+        }
+        Frontier.del();
+        ecc[v] = round-1; //set radius of vertex in Ngh_s
+      }}
       t7.stop();
       t8.start();
       //min radius of sample
       parallel_for(long i=0;i<numUnique;i++) starts2[i] = ecc[starts2[i]];
-      uintE min_r_sample = 
-	sequence::reduce<uintE>(starts2,numUnique,minF<uintE>());
+      uintE min_r_sample = sequence::reduce<uintE>(starts2,numUnique,minF<uintE>());
       //compute ecc values
       {parallel_for(long i=0;i<CCsize;i++) {
-	uintE v = CCpairs[o+i].second;
-	//if not one of the vertices we did BFS on
-	if(ecc[v] == UINT_E_MAX) {
-	  uintE d_vw = wDist[v].first;
-	  uintE rv = max(maxDists[i],d_vw);
-	  //index in Ngh_s of closest vertex in Ngh_s on path from w to v
-	  uintE index_vt = wDist[v].second;
-	  uintE vt = Ngh_s[index_vt];
-	  uintE d_vt_v = Dists2[index_vt][v];
-	  uintE d_vt_w = Dists2[index_vt][w];
-	  if(d_vt_v <= d_vt_w) ecc[v] = max(rv,ecc[vt]);
-	  else ecc[v] = max(rv,min_r_sample);
-	}
-	}}
+        uintE v = CCpairs[o+i].second;
+        //if not one of the vertices we did BFS on
+        if(ecc[v] == UINT_E_MAX) {
+          uintE d_vw = wDist[v].first;
+          uintE rv = max(maxDists[i],d_vw);
+          //index in Ngh_s of closest vertex in Ngh_s on path from w to v
+          uintE index_vt = wDist[v].second;
+          uintE vt = Ngh_s[index_vt];
+          uintE d_vt_v = Dists2[index_vt][v];
+          uintE d_vt_w = Dists2[index_vt][w];
+          if(d_vt_v <= d_vt_w) ecc[v] = max(rv,ecc[vt]);
+          else ecc[v] = max(rv,min_r_sample);
+        }
+      }}
       t8.stop();
       t7.start();
       //reset Dist array entries
       {parallel_for(long i=0;i<nghSize;i++) {
-	  parallel_for(long j=0;j<CCsize;j++) {
-	    uintE v = CCpairs[o+j].second;
-	    Dists2[i][v] = UINT_E_MAX;
-	  }
-	}}
+        parallel_for(long j=0;j<CCsize;j++) {
+          uintE v = CCpairs[o+j].second;
+          Dists2[i][v] = UINT_E_MAX;
+        }
+      }}
       t7.stop();
       t6.start();
       //reset wDist array entries
       {parallel_for(long i=0;i<CCsize;i++) {
-	  uintE v = CCpairs[o+i].second;
-	  wDist[v] = make_pair(UINT_E_MAX,UINT_E_MAX);
-	}}
+        uintE v = CCpairs[o+i].second;
+        wDist[v] = make_pair(UINT_E_MAX,UINT_E_MAX);
+      }}
       t6.stop();
     }
   }

@@ -101,11 +101,58 @@ def collect_kBFS_Exact():
 
 	df = pd.DataFrame.from_dict(data)
 	print(df.to_csv(index=False))
+#RV 
+def collect_RV():
+	print("Collecting data in RV")
+	LOG_DIR= f"{CURRENT_DIR}/log/RV"
+	data=dict()
+	data["Data"]=graphs
+	key_words = {
+		"CC": "connected components :",
+		"Phase1": "BFS from sample :",
+		"Find w": "find furthest vertex w :",
+		"BFS_w": "BFS from w :",
+		"BFS_Nghs": "BFS from Ngh_S :",
+		"Total": "total time excluding writing to file :"
+	}
+	for key, words in key_words.items():
+		data[f"{key}"]=[]
+		for g in graphs:
+			log_file = f"{LOG_DIR}/{g}.txt"
+			data[f"{key}"].append(collect_average(log_file, words))
+	df = pd.DataFrame.from_dict(data)
+	print(df.to_csv(index=False))
+
+def collect_RVmodify():
+	print("Collecting data in RV modify")
+	LOG_DIR= f"{CURRENT_DIR}/log/RV_modify"
+	data=dict()
+	data["Data"]=graphs
+	key_words = {
+		"CC": "connected components :",
+		"Phase1": "BFS from sample :",
+		"Find w": "find furthest vertex w :",
+		"BFS_w": "BFS from w :",
+		"BFS_Nghs": "BFS from Ngh_S :",
+		"Total": "total time excluding writing to file :"
+	}
+	for key, words in key_words.items():
+		data[f"{key}"]=[]
+		for g in graphs:
+			log_file = f"{LOG_DIR}/{g}.txt"
+			data[f"{key}"].append(collect_average(log_file, words))
+	df = pd.DataFrame.from_dict(data)
+	print(df.to_csv(index=False))
+
 if __name__ == "__main__":
 	CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+	collect_RV()
+	collect_RVmodify()
+	'''
 	test = ["kBFS-1Phase-Ecc", "kBFS-Ecc"]
 	for t in test:
 		collect_k(t)
 	# collect_kBFS_1Phase()
 	# collect_kBFS_2Phase()
 	# collect_kBFS_Exact()
+	'''
